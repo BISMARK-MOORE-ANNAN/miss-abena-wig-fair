@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalogue Admin | Miss Abena Wig Fair</title>
+  <link rel="icon" href="images/logo/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-body">
+  <main class="admin-shell">
+    <section class="admin-card" id="login-panel">
+      <div class="eyebrow">CATALOGUE ACCESS</div>
+      <h1>Seller login</h1>
+      <p>Either administrator can manage wig listings, photos and prices.</p>
+      <form id="login-form" class="admin-form">
+        <label for="admin-password">Admin password</label>
+        <input id="admin-password" type="password" autocomplete="current-password" required>
+        <button class="button button-dark" type="submit">Sign in</button>
+        <p id="login-status" class="admin-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="admin-workspace" id="admin-workspace" hidden>
+      <header class="admin-header">
+        <div><div class="eyebrow">MISS ABENA WIG FAIR</div><h1>Manage catalogue</h1><p id="admin-account" class="admin-status"></p></div>
+        <button class="button button-outline" id="logout-button" type="button">Sign out</button>
+      </header>
+
+      <section class="admin-card admin-orders">
+        <div class="admin-section-heading"><h2>Orders</h2><button id="refresh-orders" class="button button-outline" type="button">Refresh orders</button></div>
+        <p>Delivery fees and estimated timing are confirmed with each customer separately. Update delivery progress here after confirming arrangements.</p>
+        <p id="orders-status" class="admin-status" role="status" aria-live="polite"></p>
+        <div id="order-list"></div>
+      </section>
+
+      <section class="admin-card admin-restock-requests">
+        <div class="admin-section-heading"><h2>Restock requests</h2><button id="refresh-restock-requests" class="button button-outline" type="button">Refresh requests</button></div>
+        <p>These customers opted in to be contacted manually on WhatsApp. Contact them only about the requested wig, then remove the request when it is no longer needed.</p>
+        <p id="restock-status" class="admin-status" role="status" aria-live="polite"></p>
+        <div id="restock-request-list"></div>
+      </section>
+
+      <section class="admin-card admin-delivery-settings">
+        <h2>Delivery information</h2>
+        <p>Enter confirmed delivery areas, fees and estimated timing here. This text appears at checkout; delivery is still arranged and charged separately.</p>
+        <form id="delivery-settings-form" class="admin-form">
+          <label for="delivery-details">Information shown to customers</label>
+          <textarea id="delivery-details" rows="5" maxlength="2000" required></textarea>
+          <button id="save-delivery-settings" class="button button-dark" type="submit">Save delivery information</button>
+          <p id="delivery-settings-status" class="admin-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="admin-card admin-returns-settings">
+        <h2>Returns and exchanges</h2>
+        <p>Keep this wording accurate to the shop’s actual policy. The temporary notice is shown until Miss Abena confirms final terms.</p>
+        <form id="returns-policy-form" class="admin-form">
+          <label for="returns-policy">Customer-facing policy</label>
+          <textarea id="returns-policy" rows="5" maxlength="2000" required></textarea>
+          <button id="save-returns-policy" class="button button-dark" type="submit">Save returns information</button>
+          <p id="returns-policy-status" class="admin-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="admin-card admin-reviews">
+        <div class="admin-section-heading"><h2>Customer reviews</h2><button id="refresh-reviews" class="button button-outline" type="button">Refresh reviews</button></div>
+        <p>Reviews stay hidden from customers until an admin approves them. A verified payment is shown when it matches a paid order; buyer-attested reviews can also be moderated.</p>
+        <p id="reviews-status" class="admin-status" role="status" aria-live="polite"></p>
+        <div id="review-list"></div>
+      </section>
+
+      <section class="admin-card admin-whatsapp-settings">
+        <h2>Automatic WhatsApp reply</h2>
+        <p>Edit this message from a computer or phone. It is sent when a customer starts a WhatsApp conversation, provided the WhatsApp Cloud webhook is connected.</p>
+        <p id="whatsapp-connection-status" class="admin-status" role="status">Checking WhatsApp connection…</p>
+        <form id="whatsapp-settings-form" class="admin-form">
+          <label for="whatsapp-away-message">Away reply message</label>
+          <textarea id="whatsapp-away-message" rows="5" minlength="20" maxlength="1000" required></textarea>
+          <button id="save-whatsapp-settings" class="button button-dark" type="submit">Save automatic reply</button>
+          <p id="whatsapp-settings-status" class="admin-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <div class="admin-layout">
+        <section class="admin-card">
+          <h2>Add a wig</h2>
+          <p>On a phone, choose photos from the library or take new ones with the camera.</p>
+          <form id="product-form" class="admin-form">
+            <label for="name">Name</label><input id="name" name="name" required>
+            <label for="type">Wig style</label>
+            <select id="type" name="type">
+              <option>Straight Styles</option><option>Bounce Styles</option>
+              <option>Frontal &amp; Ponytail Styles</option><option>Curly Frontal Styles</option>
+              <option>Curly Closure Styles</option><option>Pixie Styles</option><option>Other Styles</option>
+            </select>
+            <label for="price">Price (GH₵)</label><input id="price" name="price" type="number" min="0" step="0.01" required>
+            <label for="availability">Availability</label>
+            <select id="availability" name="available"><option value="true">Available</option><option value="false">Sold out</option></select>
+            <label for="stock-quantity">Stock count (leave blank until confirmed)</label><input id="stock-quantity" name="stockQuantity" type="number" min="0" max="100000" step="1" placeholder="Untracked">
+            <label for="low-stock-threshold">Low-stock warning at or below</label><input id="low-stock-threshold" name="lowStockThreshold" type="number" min="0" max="100000" step="1" value="2">
+            <label for="wig-length">Length</label><input id="wig-length" name="length" maxlength="100" placeholder="For example, 18 inches">
+            <label for="lace-type">Lace type</label><input id="lace-type" name="laceType" maxlength="100" placeholder="For example, 13x4 frontal">
+            <label for="wig-color">Color</label><input id="wig-color" name="color" maxlength="100" placeholder="For example, natural black">
+            <label for="hair-type">Hair type</label><input id="hair-type" name="hairType" maxlength="100" placeholder="For example, human hair">
+            <label for="description">Description</label><textarea id="description" name="description" rows="3" required></textarea>
+            <label for="options">Style details</label><input id="options" name="options" placeholder="Natural black | Loose waves">
+            <label for="alt">Image description</label><input id="alt" name="alt" placeholder="A woman wearing a long black wig">
+            <label class="admin-checkbox"><input type="checkbox" name="featured" value="true"> Feature on homepage</label>
+            <label for="front-photo">Front view (required)</label><input id="front-photo" name="frontPhoto" type="file" accept="image/*" required>
+            <label for="side-photo">Side view</label><input id="side-photo" name="sidePhoto" type="file" accept="image/*">
+            <label for="back-photo">Back view</label><input id="back-photo" name="backPhoto" type="file" accept="image/*">
+            <label for="other-photos">Other angles (optional)</label><input id="other-photos" name="otherPhotos" type="file" accept="image/*" multiple>
+            <button class="button button-dark" type="submit">Add wig and photos</button>
+            <p id="product-status" class="admin-status" role="status"></p>
+          </form>
+        </section>
+
+        <section class="admin-products">
+          <h2>Current wigs</h2>
+          <p>Stock counts are manual; update them after each sale. A zero count blocks checkout, and counts at or below each wig’s threshold show a warning.</p>
+          <p id="stock-summary" class="admin-status" role="status" aria-live="polite"></p>
+          <div id="product-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="js/admin.js"></script>
+</body>
+</html>

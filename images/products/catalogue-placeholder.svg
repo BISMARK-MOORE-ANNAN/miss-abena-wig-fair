@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800">
+  <rect width="640" height="800" fill="#e9dfd0"/>
+  <path d="M265 300c0-45 25-76 55-76s55 31 55 76v84h-110z" fill="#79552b" opacity=".8"/>
+  <path d="M220 570c0-116 41-183 100-183s100 67 100 183v42H220z" fill="#79552b" opacity=".8"/>
+  <text x="320" y="690" fill="#171717" font-family="Arial,sans-serif" font-size="24" text-anchor="middle">Seller photo coming soon</text>
+</svg>
