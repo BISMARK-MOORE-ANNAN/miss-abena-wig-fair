@@ -17,8 +17,25 @@
     "category": "Wigs",
     "type": "Bounce Styles",
     "price": 350,
-    "image": "images/products/catalogue-placeholder.svg",
-    "alt": "Product photo coming soon for Bounce Hair",
+    "image": "images/products/bounce-hair-073334.jpeg",
+    "images": [
+      {
+        "src": "images/products/bounce-hair-073334.jpeg",
+        "label": "Blonde wigs on mannequins",
+        "alt": "Two long blonde wigs displayed on mannequins"
+      },
+      {
+        "src": "images/products/bounce-hair-073335.jpeg",
+        "label": "Customer-supplied wig collage",
+        "alt": "Customer-supplied collage showing several long wig styles"
+      },
+      {
+        "src": "images/products/bounce-hair-073336.jpeg",
+        "label": "Blonde wig display",
+        "alt": "Long blonde wig displayed on a mannequin"
+      }
+    ],
+    "alt": "Two long blonde wigs displayed on mannequins",
     "description": "A bouncy wig style with movement.",
     "options": [],
     "featured": true
