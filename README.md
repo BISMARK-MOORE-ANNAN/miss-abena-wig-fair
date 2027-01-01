@@ -53,6 +53,8 @@ Customers may submit a review with a buyer confirmation. A matching paid order r
 
 The homepage shows only approved reviews and builds its style links from the catalogue. Category images use the first product photo available for that style; upload actual wig photos from the admin rather than treating placeholders or editorial images as inventory.
 
+The Deep Wave listing includes the supplied black mannequin photo, black texture close-up, and burgundy/copper color photo. It appears under both Curly Frontal Styles and Curly Closure Styles at GH₵250; no side-view photo was supplied, so none is represented as one.
+
 The customer care page contains general fiber-safe guidance and the current returns wording. Either admin can edit the returns text; it currently says that terms have not been confirmed and asks customers to contact Miss Abena before ordering. Replace this notice only after the shop has confirmed its actual policy.
 
 Customers viewing a sold-out wig can opt in with a Ghana phone number for a manual WhatsApp restock message. Either admin can open a prefilled WhatsApp chat, mark the request contacted, or delete it. The site does not send an automatic restock notification or reserve stock. Requests are stored in `data/restock-requests.json`; delete them when no longer needed.
