@@ -20,6 +20,9 @@ const adminPassword = process.env.ADMIN_PASSWORD || '';
 const secondAdminPassword = process.env.SECOND_ADMIN_PASSWORD || '';
 const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY || '';
 const publicBaseUrl = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+const momoPaymentNumber = '0256416073';
+const momoPaymentName = 'Nurudeen Salamana';
+const sellerWhatsAppNumber = '233256416073';
 const paymentChecks = new Map();
 const awayReplyChecks = new Map();
 const app = express();
@@ -241,6 +244,66 @@ function normalizeGhanaPhone(value) {
   if (digits.startsWith('0')) digits = '233' + digits.slice(1);
   if (!/^233\d{9}$/.test(digits)) throw new Error('Enter a valid Ghanaian phone number, such as 059 291 3124');
   return digits;
+}
+
+function createOrder(input, paymentMethod) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    return { status: 400, error: 'Enter valid order details' };
+  }
+  const product = readProducts().find(item => item.id === input.productId);
+  if (!product) return { status: 404, error: 'This wig is no longer available' };
+  if (!isProductAvailable(product)) {
+    return { status: 409, error: 'This wig is sold out. Please contact Miss Abena about restocking.' };
+  }
+  const quantity = Number(input.quantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    return { status: 400, error: 'Choose a quantity between 1 and 10' };
+  }
+  if (Number.isInteger(product.stockQuantity) && quantity > product.stockQuantity) {
+    return { status: 409, error: 'Only ' + product.stockQuantity + ' of this wig are currently listed in stock.' };
+  }
+  const customer = input.customer || {};
+  const name = String(customer.name || '').trim();
+  const email = String(customer.email || '').trim();
+  const address = String(customer.address || '').trim();
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !address) {
+    return { status: 400, error: 'Enter your name, a valid email address, and delivery location' };
+  }
+  if ((paymentMethod === 'paystack' &&
+      (customer.emailConsent !== true || customer.smsConsent !== true)) ||
+      (customer.whatsappOptIn !== undefined && typeof customer.whatsappOptIn !== 'boolean')) {
+    return { status: 400, error: paymentMethod === 'paystack'
+      ? 'Consent to receive the email and SMS payment receipts is required'
+      : 'Provide a valid WhatsApp receipt preference' };
+  }
+  let phone;
+  try { phone = normalizeGhanaPhone(customer.phone); }
+  catch (error) { return { status: 400, error: error.message }; }
+
+  const quantityTotal = Math.round(Number(product.price) * quantity * 100);
+  const reference = 'MWF-' + Date.now() + '-' + crypto.randomBytes(5).toString('hex');
+  const order = {
+    reference,
+    status: paymentMethod === 'manual_momo' ? 'awaiting_momo_payment' : 'awaiting_payment',
+    paymentMethod,
+    createdAt: new Date().toISOString(),
+    productId: product.id,
+    productName: product.name,
+    quantity,
+    amountMinor: quantityTotal,
+    currency: 'GHS',
+    deliveryFee: 'confirmed_separately',
+    customer: {
+      name, email, phone, address,
+      emailConsent: customer.emailConsent === true,
+      smsConsent: customer.smsConsent === true,
+      whatsappOptIn: customer.whatsappOptIn === true
+    }
+  };
+  if (paymentMethod === 'paystack') {
+    order.notifications = { email: 'pending', sms: 'pending', whatsapp: 'pending', sellerSms: 'pending' };
+  }
+  return { order, product };
 }
 
 function paymentsAreConfigured() {
@@ -499,6 +562,9 @@ async function verifyAndCompletePayment(reference) {
     const orders = readOrders();
     const order = orders.find(item => item.reference === reference);
     if (!order) throw new Error('Order not found');
+    if (order.paymentMethod === 'manual_momo') {
+      throw new Error('This order uses manual Mobile Money confirmation');
+    }
     const response = await paystackRequest('/transaction/verify/' + encodeURIComponent(reference), { method: 'GET' });
     const transaction = response.data;
     if (!response.status || !transaction || transaction.reference !== reference) throw new Error('Paystack could not verify this payment');
@@ -552,6 +618,7 @@ async function handleApi(req, res, pathname) {
     return sendJson(res, 200, {
       configured: Boolean(adminPassword && secondAdminPassword),
       paymentsEnabled: paymentsAreConfigured(),
+      manualMomoEnabled: true,
       whatsappReplyConfigured: whatsappReplyIsConfigured()
     });
   }
@@ -765,6 +832,7 @@ async function handleApi(req, res, pathname) {
     return sendJson(res, 200, orders.map(order => ({
       reference: order.reference,
       status: order.status,
+      paymentMethod: order.paymentMethod || 'paystack',
       fulfillmentStatus: order.fulfillmentStatus || (order.status === 'paid' ? 'preparing' : ''),
       createdAt: order.createdAt,
       paidAt: order.paidAt || null,
@@ -790,9 +858,21 @@ async function handleApi(req, res, pathname) {
     const orders = readOrders();
     const order = orders.find(item => item.reference === reference);
     if (!order) return sendJson(res, 404, { error: 'Order not found' });
-    if (order.status !== 'paid') return sendJson(res, 409, { error: 'Only paid orders can be updated for delivery' });
     const body = await readBody(req, 16 * 1024);
     const input = JSON.parse(body.toString('utf8'));
+    if (input && typeof input === 'object' && !Array.isArray(input) &&
+        Object.keys(input).length === 1 && input.confirmMomoPayment === true) {
+      if (order.paymentMethod !== 'manual_momo' || order.status !== 'awaiting_momo_payment') {
+        return sendJson(res, 409, { error: 'Only pending manual Mobile Money orders can be confirmed' });
+      }
+      order.status = 'paid';
+      order.paidAt = new Date().toISOString();
+      order.paymentConfirmedByAdmin = true;
+      order.fulfillmentStatus = 'preparing';
+      writeJson(ordersFile, orders);
+      return sendJson(res, 200, { reference: order.reference, status: order.status });
+    }
+    if (order.status !== 'paid') return sendJson(res, 409, { error: 'Only paid orders can be updated for delivery' });
     const allowedStatuses = ['preparing', 'ready_for_delivery', 'dispatched', 'delivered'];
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         Object.keys(input).length !== 1 || !allowedStatuses.includes(input.fulfillmentStatus)) {
@@ -916,6 +996,23 @@ async function handleApi(req, res, pathname) {
     return sendJson(res, 201, product);
   }
 
+  if (pathname === '/api/orders/momo' && req.method === 'POST') {
+    const body = await readBody(req, 64 * 1024);
+    const result = createOrder(JSON.parse(body.toString('utf8')), 'manual_momo');
+    if (result.error) return sendJson(res, result.status, { error: result.error });
+    const order = result.order;
+    saveOrder(order);
+    return sendJson(res, 201, {
+      reference: order.reference,
+      productName: order.productName,
+      quantity: order.quantity,
+      amount: order.amountMinor / 100,
+      momoNumber: momoPaymentNumber,
+      momoName: momoPaymentName,
+      whatsappNumber: sellerWhatsAppNumber
+    });
+  }
+
   if (pathname === '/api/orders' && req.method === 'POST') {
     if (!paymentsAreConfigured()) return sendJson(res, 503, { error: 'Online payment and receipt services are not configured yet' });
     let baseUrl;
@@ -924,52 +1021,13 @@ async function handleApi(req, res, pathname) {
     if (baseUrl.protocol !== 'https:') return sendJson(res, 503, { error: 'Online payments require the public HTTPS site URL' });
 
     const body = await readBody(req, 64 * 1024);
-    const input = JSON.parse(body.toString('utf8'));
-    const product = readProducts().find(item => item.id === input.productId);
-    if (!product) return sendJson(res, 404, { error: 'This wig is no longer available' });
-    if (!isProductAvailable(product)) return sendJson(res, 409, { error: 'This wig is sold out. Please contact Miss Abena about restocking.' });
-    const quantity = Number(input.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-      return sendJson(res, 400, { error: 'Choose a quantity between 1 and 10' });
-    }
-    if (Number.isInteger(product.stockQuantity) && quantity > product.stockQuantity) {
-      return sendJson(res, 409, { error: 'Only ' + product.stockQuantity + ' of this wig are currently listed in stock.' });
-    }
-    const customer = input.customer || {};
-    const name = String(customer.name || '').trim();
-    const email = String(customer.email || '').trim();
-    const address = String(customer.address || '').trim();
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !address) {
-      return sendJson(res, 400, { error: 'Enter your name, a valid email address, and delivery location' });
-    }
-    if (customer.emailConsent !== true || customer.smsConsent !== true ||
-        (customer.whatsappOptIn !== undefined && typeof customer.whatsappOptIn !== 'boolean')) {
-      return sendJson(res, 400, { error: 'Consent to receive the email and SMS payment receipts is required' });
-    }
-    let phone;
-    try { phone = normalizeGhanaPhone(customer.phone); }
-    catch (error) { return sendJson(res, 400, { error: error.message }); }
-
-    const amountMinor = Math.round(Number(product.price) * quantity * 100);
-    const reference = 'MWF-' + Date.now() + '-' + crypto.randomBytes(5).toString('hex');
-    const order = {
-      reference,
-      status: 'awaiting_payment',
-      createdAt: new Date().toISOString(),
-      productId: product.id,
-      productName: product.name,
-      quantity,
-      amountMinor,
-      currency: 'GHS',
-      deliveryFee: 'confirmed_separately',
-      customer: {
-        name, email, phone, address,
-        emailConsent: true,
-        smsConsent: true,
-        whatsappOptIn: customer.whatsappOptIn === true
-      },
-      notifications: { email: 'pending', sms: 'pending', whatsapp: 'pending', sellerSms: 'pending' }
-    };
+    const result = createOrder(JSON.parse(body.toString('utf8')), 'paystack');
+    if (result.error) return sendJson(res, result.status, { error: result.error });
+    const order = result.order;
+    const { email } = order.customer;
+    const amountMinor = order.amountMinor;
+    const reference = order.reference;
+    const product = result.product;
     saveOrder(order);
     try {
       const response = await paystackRequest('/transaction/initialize', {
@@ -1074,6 +1132,9 @@ async function handleApi(req, res, pathname) {
     const order = readOrders().find(item => item.reference === reference);
     if (!order) return sendJson(res, 404, { error: 'Order not found' });
     if (order.status !== 'paid') return sendJson(res, 409, { error: 'Only paid orders can send receipts' });
+    if (order.paymentMethod === 'manual_momo') {
+      return sendJson(res, 409, { error: 'Manual Mobile Money orders do not send automatic payment receipts' });
+    }
     await sendOrderNotifications(order);
     return sendJson(res, 200, { notifications: order.notifications });
   }
@@ -1138,8 +1199,12 @@ async function handleApi(req, res, pathname) {
     const input = JSON.parse(body.toString('utf8'));
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         Object.keys(input).length === 0 ||
-        Object.keys(input).some(field => !['available', 'details', 'stockQuantity', 'lowStockThreshold'].includes(field))) {
-      return sendJson(res, 400, { error: 'Provide availability, product details, or stock information to update' });
+        Object.keys(input).some(field => !['available', 'price', 'details', 'stockQuantity', 'lowStockThreshold'].includes(field))) {
+      return sendJson(res, 400, { error: 'Provide availability, price, product details, or stock information to update' });
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'price') &&
+        (!Number.isFinite(input.price) || input.price < 0)) {
+      return sendJson(res, 400, { error: 'Price must be a valid amount of zero or more' });
     }
     if (Object.prototype.hasOwnProperty.call(input, 'stockQuantity') &&
         input.stockQuantity !== null &&
@@ -1155,6 +1220,9 @@ async function handleApi(req, res, pathname) {
         return sendJson(res, 400, { error: 'Availability must be true or false' });
       }
       product.available = input.available;
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'price')) {
+      product.price = input.price;
     }
     if (Object.prototype.hasOwnProperty.call(input, 'details')) {
       const submitted = input.details;

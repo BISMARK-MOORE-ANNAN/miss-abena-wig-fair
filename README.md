@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Both passwords have the same permissions: add listings, replace images, delete listings and change prices. Keep them private and set both as environment variables on your Node hosting provider. Open `http://127.0.0.1:3000/admin.html` to sign in. The server and `data/products.json` must be deployed together with persistent disk storage; a static-only host cannot save catalogue or image uploads.
+Both passwords have the same permissions: add listings, replace images, delete listings and change prices. Keep them private and set both as environment variables on your Node hosting provider. Open `http://127.0.0.1:3000/admin.html` to sign in. On the hosted site, Miss Abena can open the same `/admin.html` address on her phone, sign in with her admin password, and use the Current wigs section to update a price or replace a photo. When adding a wig, the phone's image picker can choose an existing photo or take a new one. The server and `data/products.json` must be deployed together with persistent disk storage; a static-only host cannot save catalogue or image uploads.
 
 ## Deploy on Render
 
@@ -85,7 +85,9 @@ The contact form validates input in the browser and prepares a WhatsApp message.
 
 ## Payments and order notifications
 
-Checkout and automated receipts run only on the Node server. They require a public HTTPS deployment with persistent storage; static previews and the local Wi-Fi admin URL cannot accept live payments or receive provider webhooks. The server calculates the amount from the current product price and charges only for the wig. Delivery is confirmed and charged separately by Miss Abena.
+Checkout and automated Paystack receipts run only on the Node server. They require a public HTTPS deployment with persistent storage; static previews and the local Wi-Fi admin URL cannot accept live payments or receive provider webhooks. The server calculates the amount from the current product price and charges only for the wig. Delivery is confirmed and charged separately by Miss Abena.
+
+Customers can also choose manual Mobile Money transfer to 0256416073, with the expected account name Nurudeen Salamana. The displayed name is an instruction, not a way to change the wallet's registered name; customers should only proceed if the name shown by the payment provider matches. The server creates a pending order; an admin must verify the transfer in the MoMo account and confirm it from the Orders dashboard before treating it as paid. Customers are instructed to include the order reference when contacting the seller on WhatsApp. Never ask for a customer's PIN or OTP. Pending manual MoMo orders do not reserve stock, so update stock counts after verifying each payment.
 
 Set these as private server environment variables in the hosting provider (never put provider credentials in `js/` files, commit them, or send them in chat):
 
