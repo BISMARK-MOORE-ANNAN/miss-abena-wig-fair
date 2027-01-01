@@ -163,11 +163,18 @@ svg{display:block;width:1.2em;height:1.2em;flex:none}
 .checkout-form h2{font-size:34px;margin-bottom:10px}
 .checkout-form>label:not(.checkout-consent){font-size:13px;font-weight:700;margin-top:7px}
 .checkout-form input:not([type=checkbox]),.checkout-form textarea,.checkout-form select{width:100%;border:1px solid #cfc4b5;background:white;color:var(--black);padding:11px 12px;border-radius:0}
+.payment-method-options{display:grid;gap:10px;border:1px solid var(--line);padding:14px;margin:4px 0 10px}
+.payment-method-options legend{font-size:13px;font-weight:700;padding:0 5px}
+.payment-method-options label{display:flex;align-items:flex-start;gap:9px;font-size:13px}
+.payment-method-options input[type=radio]{width:auto;padding:0;border:0;background:transparent;margin:3px 0 0}
 .checkout-consent{display:flex;align-items:flex-start;gap:10px;margin-top:8px;font-size:13px}
 .checkout-consent input{margin-top:5px}
 .checkout-privacy,.checkout-status{font-size:13px}
 .checkout-form .button{justify-self:start;margin-top:6px}
 .checkout-status{min-height:24px}
+#manual-momo-instructions:not([hidden]){display:grid;align-items:start;justify-items:start}
+#manual-momo-instructions h2{flex-basis:100%}
+#manual-momo-instructions p{line-height:1.6}
 .payment-result{max-width:850px;min-height:55vh}
 .payment-result h1{font-size:clamp(42px,6vw,68px);margin:12px 0}
 .payment-result>p:not(.eyebrow){margin:12px 0 22px}
