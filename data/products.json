@@ -106,5 +106,38 @@
     "description": "Chioma wig style.",
     "options": [],
     "featured": true
+  },
+  {
+    "id": "deep-wave",
+    "name": "Deep Wave",
+    "category": "Wigs",
+    "type": "Curly Frontal Styles",
+    "types": ["Curly Frontal Styles", "Curly Closure Styles"],
+    "price": 250,
+    "image": "images/products/deep-wave-black-mannequin.jpg",
+    "images": [
+      {
+        "src": "images/products/deep-wave-black-mannequin.jpg",
+        "label": "Black wig on mannequin",
+        "alt": "Black deep-wave wig displayed on a mannequin"
+      },
+      {
+        "src": "images/products/deep-wave-black-texture.jpg",
+        "label": "Black wave texture",
+        "alt": "Close-up of the black deep-wave hair texture"
+      },
+      {
+        "src": "images/products/deep-wave-burgundy-copper.jpg",
+        "label": "Burgundy and copper colors",
+        "alt": "Burgundy and copper deep-wave wigs shown together"
+      }
+    ],
+    "alt": "Black deep-wave wig displayed on a mannequin",
+    "description": "A long, glossy deep-wave style. The supplied photos show black, burgundy, and copper colors; please confirm color availability before ordering.",
+    "options": ["Color options shown: black, burgundy, and copper"],
+    "details": {
+      "color": "Black, burgundy, and copper"
+    },
+    "featured": true
   }
 ]
