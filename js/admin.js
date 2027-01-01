@@ -151,18 +151,23 @@
             (errors[channel] ? ' — ' + escapeHTML(errors[channel]) : '') + '</li>';
         }).join('');
         const paid = order.status === 'paid';
+        const manualMomo = order.paymentMethod === 'manual_momo';
+        const manualMomoPending = manualMomo && order.status === 'awaiting_momo_payment';
         const fulfillmentStatus = order.fulfillmentStatus || 'preparing';
         return '<article class="admin-order">' +
           '<div class="admin-order-heading"><div><h3>' + escapeHTML(order.productName) + ' × ' + Number(order.quantity) + '</h3>' +
           '<p>Order ' + escapeHTML(order.reference) + '</p></div><strong>GH₵ ' +
           Number(order.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong></div>' +
-          '<p><strong>Payment:</strong> ' + escapeHTML(readableStatus(order.status)) +
+          '<p><strong>Payment:</strong> ' + escapeHTML(manualMomo ? 'Manual MoMo · ' + readableStatus(order.status) : 'Paystack · ' + readableStatus(order.status)) +
           (paid && order.paidAt ? ' · Paid ' + escapeHTML(displayDate(order.paidAt)) : '') +
           (order.createdAt ? ' · Placed ' + escapeHTML(displayDate(order.createdAt)) : '') + '</p>' +
           '<div class="admin-order-customer"><p><strong>' + escapeHTML(order.customer.name) + '</strong><br>' +
           escapeHTML(order.customer.phone) + ' · ' + escapeHTML(order.customer.email) + '</p><p>' +
           escapeHTML(order.customer.address) + '</p></div>' +
-          (paid
+          (manualMomoPending
+            ? '<p class="sample-note">Check the Mobile Money account for the exact amount before confirming this payment.</p>' +
+              '<button class="button button-dark" type="button" data-confirm-momo="' + escapeHTML(order.reference) + '">Confirm MoMo payment received</button>'
+            : paid
             ? '<form class="admin-order-status" data-order-status="' + escapeHTML(order.reference) + '">' +
               '<label>Delivery progress<select name="fulfillmentStatus">' +
               '<option value="preparing"' + (fulfillmentStatus === 'preparing' ? ' selected' : '') + '>Preparing</option>' +
@@ -172,7 +177,7 @@
               '</select></label><button class="button button-outline" type="submit">Save progress</button></form>'
             : '<p class="sample-note">Delivery progress can be updated after payment is confirmed.</p>') +
           (notificationRows ? '<details class="admin-order-notifications"><summary>Receipt notifications</summary><ul>' + notificationRows + '</ul></details>' : '') +
-          (paid ? '<button class="button button-outline admin-retry-notifications" type="button" data-retry-notifications="' + escapeHTML(order.reference) + '">Retry failed receipts</button>' : '') +
+          (paid && !manualMomo ? '<button class="button button-outline admin-retry-notifications" type="button" data-retry-notifications="' + escapeHTML(order.reference) + '">Retry failed receipts</button>' : '') +
           '</article>';
       }).join('') : '<p>No orders yet.</p>';
       ordersStatus.textContent = '';
@@ -277,6 +282,7 @@
           '<option value="false"' + (available ? '' : ' selected') + '>Sold out</option></select></label>' +
           '<p class="admin-stock-status' + (lowStock || (stockTracked && product.stockQuantity === 0) ? ' is-low-stock' : '') + '">' + escapeHTML(stockMessage) + '</p>' +
           '<form class="admin-product-details" data-product-details="' + escapeHTML(product.id) + '">' +
+          '<label>Price (GH₵)<input name="price" type="number" min="0" step="0.01" value="' + escapeHTML(product.price) + '" required></label>' +
           '<label>Stock count<input name="stockQuantity" type="number" min="0" max="100000" step="1" value="' + (stockTracked ? String(product.stockQuantity) : '') + '" placeholder="Untracked"></label>' +
           '<label>Low-stock warning at or below<input name="lowStockThreshold" type="number" min="0" max="100000" step="1" value="' + String(lowStockThreshold) + '"></label>' +
           '<label>Length<input name="length" maxlength="100" value="' + escapeHTML(details.length || '') + '" placeholder="For example, 18 inches"></label>' +
@@ -363,6 +369,25 @@
   });
 
   orderList.addEventListener('click', async function (event) {
+    const confirmMomoButton = event.target.closest('[data-confirm-momo]');
+    if (confirmMomoButton) {
+      if (!window.confirm('Only confirm after checking that the Mobile Money transfer was received.')) return;
+      confirmMomoButton.disabled = true;
+      ordersStatus.textContent = 'Confirming Mobile Money payment...';
+      try {
+        await api('api/admin/orders/' + encodeURIComponent(confirmMomoButton.dataset.confirmMomo), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmMomoPayment: true })
+        });
+        await loadOrders();
+        ordersStatus.textContent = 'Mobile Money payment confirmed.';
+      } catch (error) {
+        ordersStatus.textContent = error.message;
+        confirmMomoButton.disabled = false;
+      }
+      return;
+    }
     const button = event.target.closest('[data-retry-notifications]');
     if (!button) return;
     button.disabled = true;
@@ -524,6 +549,7 @@
     if (detailsForm) {
       event.preventDefault();
       const values = new FormData(detailsForm);
+      const rawPrice = String(values.get('price')).trim();
       const details = {
         length: String(values.get('length')).trim(),
         laceType: String(values.get('laceType')).trim(),
@@ -532,18 +558,19 @@
       };
       const rawStockQuantity = String(values.get('stockQuantity')).trim();
       const rawLowStockThreshold = String(values.get('lowStockThreshold')).trim();
-      productStatus.textContent = 'Saving wig details...';
+      productStatus.textContent = 'Saving wig price, details and stock...';
       try {
         await api('api/products/' + encodeURIComponent(detailsForm.dataset.productDetails), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            price: Number(rawPrice),
             details: details,
             stockQuantity: rawStockQuantity === '' ? null : Number(rawStockQuantity),
             lowStockThreshold: Number(rawLowStockThreshold)
           })
         });
-        productStatus.textContent = 'Wig details and stock count saved.';
+        productStatus.textContent = 'Wig price, details and stock saved.';
         await loadProducts();
         await loadRestockRequests();
       } catch (error) {

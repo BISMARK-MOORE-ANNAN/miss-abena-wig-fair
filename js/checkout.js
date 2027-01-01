@@ -6,7 +6,14 @@
   const form = document.getElementById('checkout-form');
   const status = document.getElementById('checkout-status');
   const submit = document.getElementById('checkout-submit');
+  const manualInstructions = document.getElementById('manual-momo-instructions');
   const quantity = document.getElementById('order-quantity');
+  const paymentMethods = Array.from(form.querySelectorAll('input[name="paymentMethod"]'));
+  const paystackConsents = Array.from(form.querySelectorAll('[data-paystack-consent]'));
+  const receiptConsents = [
+    form.elements.emailConsent,
+    form.elements.smsConsent
+  ];
   let product = null;
   let deliveryDetails = 'Delivery fee is not included. Miss Abena will confirm the fee and estimated timing with you before arranging delivery.';
 
@@ -22,6 +29,48 @@
     summary.querySelector('h2').textContent = product.name;
     summary.querySelector('.checkout-price').textContent = quantity.value + ' × ' + formatPrice(product.price) + ' = ' + formatPrice(total);
     summary.querySelector('.checkout-delivery').textContent = deliveryDetails;
+  }
+
+  function selectedPaymentMethod() {
+    const selected = paymentMethods.find(function (method) { return method.checked; });
+    return selected ? selected.value : 'paystack';
+  }
+
+  function updatePaymentMethod() {
+    const isPaystack = selectedPaymentMethod() === 'paystack';
+    paystackConsents.forEach(function (label) { label.hidden = !isPaystack; });
+    receiptConsents.forEach(function (checkbox) { checkbox.required = isPaystack; });
+    submit.textContent = isPaystack ? 'Continue to secure payment' : 'Get Mobile Money instructions';
+  }
+
+  function showManualMomoInstructions(result) {
+    manualInstructions.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.textContent = 'Complete your Mobile Money payment';
+    const amount = document.createElement('p');
+    amount.textContent = 'Amount: ' + formatPrice(result.amount);
+    const recipient = document.createElement('p');
+    recipient.textContent = 'Send to ' + result.momoName + ' · ' + result.momoNumber;
+    const reference = document.createElement('p');
+    reference.textContent = 'Order reference: ' + result.reference;
+    const note = document.createElement('p');
+    note.textContent = 'Before approving the transfer, confirm the MoMo payee name is ' +
+      result.momoName + '. Then message Miss Abena with your order reference so she can verify the transfer. ' +
+      'Your order remains unconfirmed until the payment is checked. Never share your MoMo PIN or OTP.';
+    const whatsapp = document.createElement('a');
+    whatsapp.className = 'button button-dark';
+    whatsapp.href = 'https://wa.me/' + encodeURIComponent(result.whatsappNumber) + '?text=' +
+      encodeURIComponent('Hello, I am contacting you about manual Mobile Money order ' + result.reference + '.');
+    whatsapp.target = '_blank';
+    whatsapp.rel = 'noopener noreferrer';
+    whatsapp.textContent = 'Message Miss Abena on WhatsApp';
+    const shopLink = document.createElement('a');
+    shopLink.className = 'button button-outline';
+    shopLink.href = 'shop.html';
+    shopLink.textContent = 'Return to the collection';
+    manualInstructions.append(heading, amount, recipient, reference, note, whatsapp, shopLink);
+    manualInstructions.hidden = false;
+    form.hidden = true;
   }
 
   async function loadDeliveryDetails() {
@@ -73,10 +122,18 @@
       const statusResponse = await fetch('api/status');
       if (!statusResponse.ok) throw new Error('Secure checkout is temporarily unavailable.');
       const serverStatus = await statusResponse.json();
-      if (!serverStatus.paymentsEnabled) {
+      if (!serverStatus.paymentsEnabled && !serverStatus.manualMomoEnabled) {
         availability.textContent = 'Online checkout is not yet available. Please enquire with Miss Abena while payment services are being set up.';
         return;
       }
+      if (!serverStatus.paymentsEnabled) {
+        const paystackMethod = paymentMethods.find(function (method) { return method.value === 'paystack'; });
+        if (paystackMethod) {
+          paystackMethod.disabled = true;
+          paymentMethods.find(function (method) { return method.value === 'manual_momo'; }).checked = true;
+        }
+      }
+      updatePaymentMethod();
       availability.hidden = true;
       form.hidden = false;
     } catch (error) {
@@ -84,19 +141,25 @@
     }
   }
 
+  paymentMethods.forEach(function (method) {
+    method.addEventListener('change', updatePaymentMethod);
+  });
   quantity.addEventListener('change', renderSummary);
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
     if (!product || !form.reportValidity()) return;
     submit.disabled = true;
-    status.textContent = 'Preparing secure payment…';
+    const paymentMethod = selectedPaymentMethod();
+    const isPaystack = paymentMethod === 'paystack';
+    status.textContent = isPaystack ? 'Preparing secure payment…' : 'Creating your Mobile Money order…';
     const values = new FormData(form);
     try {
-      const response = await fetch('api/orders', {
+      const response = await fetch(isPaystack ? 'api/orders' : 'api/orders/momo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: product.id,
+          paymentMethod: paymentMethod,
           quantity: Number(values.get('quantity')),
           customer: {
             name: String(values.get('name')).trim(),
@@ -111,7 +174,11 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not start payment.');
-      location.assign(result.authorizationUrl);
+      if (isPaystack) {
+        location.assign(result.authorizationUrl);
+      } else {
+        showManualMomoInstructions(result);
+      }
     } catch (error) {
       status.textContent = error.message;
       submit.disabled = false;
