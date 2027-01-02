@@ -1,6 +1,6 @@
 /* Fallback catalogue for static previews. The Node server uses data/products.json. */
 window.WIG_PRODUCTS = [
-  { id: 'straight-hair', name: 'Straight Hair', category: 'Wigs', type: 'Straight Styles', price: 350, image: 'images/products/catalogue-placeholder.svg', alt: 'Product photo coming soon for Straight Hair', description: 'A sleek straight wig style.', options: [], featured: true },
+  { id: 'straight-hair', name: 'Straight Hair', category: 'Wigs', type: 'Straight Styles', price: 350, image: ' images/products/straight-hair-1.jpeg', alt: 'Product photo coming soon for Straight Hair', description: 'A sleek straight wig style.', options: [], featured: true },
   {
     id: 'bounce-hair', name: 'Bounce Hair', category: 'Wigs', type: 'Bounce Styles', price: 350,
     image: 'images/products/bounce-hair-073334.jpeg',
