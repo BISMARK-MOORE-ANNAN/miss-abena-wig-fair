@@ -1,0 +1,150 @@
+[
+  {
+    "id": "straight-hair",
+    "name": "Straight Hair",
+    "category": "Wigs",
+    "type": "Straight Styles",
+    "price": 350,
+    "image": "images/wig-a-straight-hair.jpg",
+    "alt": "Straight Hair wig photo",
+    "description": "A sleek straight wig style.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "bounce-hair",
+    "name": "Bounce Hair",
+    "category": "Wigs",
+    "type": "Bounce Styles",
+    "price": 350,
+    "image": "images/wig-b-bounce-hair.jpg",
+    "images": [
+      {
+        "src": "images/wig-b-bounce-hair.jpg",
+        "label": "Product photo",
+        "alt": "Bounce Hair wig photo"
+      }
+    ],
+    "alt": "Bounce Hair wig photo",
+    "description": "A bouncy wig style with movement.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "bone-straight-bulb",
+    "name": "Bone Straight Bulb",
+    "category": "Wigs",
+    "type": "Straight Styles",
+    "price": 300,
+    "image": "images/wig-c-bone-straight-bulb.jpg",
+    "alt": "Bone Straight Bulb wig photo",
+    "description": "A bone-straight wig style.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "frontal-pony-combo",
+    "name": "Frontal Pony Combo",
+    "category": "Wigs",
+    "type": "Frontal & Ponytail Styles",
+    "price": 350,
+    "image": "images/wig-d-frontal-pony-combo.jpg",
+    "alt": "Frontal Pony Combo wig photo",
+    "description": "A frontal and ponytail combination style.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "wet-curl-full-frontal",
+    "name": "Wet Curl Full Frontal",
+    "category": "Wigs",
+    "type": "Curly Frontal Styles",
+    "price": 400,
+    "image": "images/wig-e-wet-curl-full-frontal.jpg",
+    "alt": "Wet Curl Full Frontal wig photo",
+    "description": "A wet-curl style with a full frontal.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "wet-curls-closure",
+    "name": "Wet Curls Closure",
+    "category": "Wigs",
+    "type": "Curly Closure Styles",
+    "price": 350,
+    "image": "images/wig-f-wet-curls-closure.jpg",
+    "alt": "Wet Curls Closure wig photo",
+    "description": "A wet-curl style with a closure.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "odowgu-bounce",
+    "name": "Odowgu Bounce",
+    "category": "Wigs",
+    "type": "Bounce Styles",
+    "price": 350,
+    "image": "images/wig-g-odowgu-bounce.jpg",
+    "alt": "Odowgu Bounce wig photo",
+    "description": "An Odowgu bounce wig style.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "pixie-cut-human-hair",
+    "name": "Pixie Cut Human Hair",
+    "category": "Wigs",
+    "type": "Pixie Styles",
+    "price": 350,
+    "image": "images/wig-h-pixie-cut-human-hair.jpg",
+    "alt": "Pixie Cut Human Hair wig photo",
+    "description": "A short pixie-cut wig style. Listed as human hair.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "chioma",
+    "name": "Chioma",
+    "category": "Wigs",
+    "type": "Other Styles",
+    "price": 250,
+    "image": "images/wig-i-chioma.jpg",
+    "alt": "Chioma wig photo",
+    "description": "Chioma wig style.",
+    "options": [],
+    "featured": true
+  },
+  {
+    "id": "deep-wave",
+    "name": "Deep Wave",
+    "category": "Wigs",
+    "type": "Curly Frontal Styles",
+    "types": ["Curly Frontal Styles", "Curly Closure Styles"],
+    "price": 500,
+    "image": "images/products/deep-wave-black-mannequin.jpg",
+    "images": [
+      {
+        "src": "images/products/deep-wave-black-mannequin.jpg",
+        "label": "Black wig on mannequin",
+        "alt": "Black deep-wave wig displayed on a mannequin"
+      },
+      {
+        "src": "images/products/deep-wave-black-texture.jpg",
+        "label": "Black wave texture",
+        "alt": "Close-up of the black deep-wave hair texture"
+      },
+      {
+        "src": "images/products/deep-wave-burgundy-copper.jpg",
+        "label": "Burgundy and copper colors",
+        "alt": "Burgundy and copper deep-wave wigs shown together"
+      }
+    ],
+    "alt": "Black deep-wave wig displayed on a mannequin",
+    "description": "A long, glossy deep-wave style. The supplied photos show black, burgundy, and copper colors; please confirm color availability before ordering.",
+    "options": ["Color options shown: black, burgundy, and copper"],
+    "details": {
+      "color": "Black, burgundy, and copper"
+    },
+    "featured": true
+  }
+]
